@@ -95,6 +95,8 @@ pub struct Builder<TBlocker, TPeerManager> {
     pub fcu_heartbeat_interval: Duration,
 
     pub feed_state: crate::feed::FeedStateHandle,
+
+    pub zone_count: u64,
 }
 
 impl<TBlocker, TPeerManager> Builder<TBlocker, TPeerManager>
@@ -389,6 +391,7 @@ where
                 namespace: crate::config::NAMESPACE.to_vec(),
                 me: self.signer.clone(),
                 partition_prefix: format!("{}_dkg_manager", self.partition_prefix),
+                zone_count: self.zone_count,
             },
         )
         .await

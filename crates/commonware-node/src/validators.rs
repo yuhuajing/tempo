@@ -235,6 +235,10 @@ pub(crate) struct DecodedValidator {
     /// for debugging purposes to identify the contract entry. Emitted in
     /// tracing events.
     pub(crate) address: Address,
+    /// The `zoneIndex` field of the contract. Not used by consensus and just here
+    /// for debugging purposes to identify the contract entry. Emitted in
+    /// tracing events.
+    pub(crate) zone_index: u64,
 }
 
 impl DecodedValidator {
@@ -252,6 +256,7 @@ impl DecodedValidator {
             validatorAddress,
             inboundAddress,
             outboundAddress,
+            zoneIndex,
         }: IValidatorConfig::Validator,
     ) -> eyre::Result<Self> {
         let public_key = PublicKey::decode(publicKey.as_ref())
@@ -269,6 +274,7 @@ impl DecodedValidator {
             outbound,
             index,
             address: validatorAddress,
+            zone_index: zoneIndex,
         })
     }
 }

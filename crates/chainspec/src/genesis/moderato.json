@@ -19,7 +19,7 @@
     "osakaTime": 0,
     "terminalTotalDifficulty": 0,
     "terminalTotalDifficultyPassed": true,
-    "epochLength": 21600,
+    "epochLength": 20,
     "t0Time": 1770303600,
     "t1Time": 1770303600,
     "t1aTime": 1771858800,

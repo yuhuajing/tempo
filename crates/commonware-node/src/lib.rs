@@ -113,6 +113,8 @@ pub async fn run_consensus_stack(
         fcu_heartbeat_interval: config.fcu_heartbeat_interval.into_duration(),
 
         feed_state,
+
+        zone_count: config.zone_count,
     }
     .try_init(context.with_label("engine"))
     .await

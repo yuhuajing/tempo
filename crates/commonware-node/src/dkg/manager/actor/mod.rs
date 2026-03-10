@@ -173,6 +173,7 @@ where
                 let initial_share = self.config.initial_share.clone();
                 let epoch_strategy = self.config.epoch_strategy.clone();
                 let mut marshal = self.config.marshal.clone();
+                let zone_count = self.config.zone_count;
                 async move {
                     read_initial_state_and_set_floor(
                         &mut context,
@@ -180,6 +181,7 @@ where
                         initial_share.clone(),
                         &epoch_strategy,
                         &mut marshal,
+                        zone_count,
                     )
                     .await
                 }
@@ -791,7 +793,16 @@ where
         } else {
             self.metrics.successes.inc();
         }
-
+       let next_epoch = onchain_outcome.epoch.get() + 1;
+        let epoch_length = self.config.execution_node.chain_spec().info.epoch_length().unwrap_or(600);
+        let zone_count = self.config.zone_count;
+        let target_zone = (next_epoch / epoch_length) % zone_count; 
+        info!(
+            target = "orqus-sx",
+            %next_epoch,
+            %target_zone,
+            "calculating validator set for next epoch based on zone",
+        );
         Ok(Some(state::State {
             epoch: onchain_outcome.epoch,
             seed: Summary::random(&mut self.context),
@@ -801,7 +812,28 @@ where
             syncers: ordered::Set::from_iter_dedup(
                 all_validators
                     .iter_pairs()
-                    .filter(|(_, v)| v.active)
+                    .filter(|(_, v)| {
+                        let is_active = v.active;
+                        let is_zone_match = v.zone_index == target_zone;
+                        if !is_zone_match {
+                            debug!(
+                                target = "orqus-sx",
+                                validator = %v.public_key,
+                                validator_zone = %v.zone_index,
+                                %target_zone,
+                                "skipping validator due to zone mismatch"
+                            );
+                        } else {
+                            debug!(
+                                target = "orqus-sx",
+                                validator = %v.public_key,
+                                validator_zone = %v.zone_index,
+                                %target_zone,
+                                "validator matched zone"
+                            );
+                        }
+                        is_active && is_zone_match
+                    })
                     .map(|(k, _)| k.clone()),
             ),
             is_full_dkg: onchain_outcome.is_next_full_dkg,
@@ -1223,6 +1255,7 @@ async fn read_initial_state_and_set_floor<TContext>(
     share: Option<Share>,
     epoch_strategy: &FixedEpocher,
     marshal: &mut crate::alias::marshal::Mailbox,
+    zone_count: u64,
 ) -> eyre::Result<State>
 where
     TContext: CryptoRngCore,
@@ -1305,6 +1338,15 @@ where
 
     info!(%newest_height, "setting sync floor");
     marshal.set_floor(newest_height).await;
+    let next_epoch = onchain_outcome.epoch.get() + 1;
+    let epoch_length = node.chain_spec().info.epoch_length().unwrap_or(600);
+    let target_zone = (next_epoch / epoch_length) % zone_count; 
+    info!(
+        target = "orqus-sx",
+        %next_epoch,
+        %target_zone,
+        "calculating initial validator set based on zone",
+    );
 
     Ok(State {
         epoch: onchain_outcome.epoch,
@@ -1315,7 +1357,20 @@ where
         syncers: ordered::Set::from_iter_dedup(
             all_validators
                 .iter_pairs()
-                .filter(|(_, v)| v.active)
+                .filter(|(_, v)| {
+                    let is_active = v.active;
+                    let is_zone_match = v.zone_index == target_zone;
+                    if !is_zone_match {
+                        debug!(
+                            target = "orqus-sx",
+                            validator = %v.public_key,
+                            validator_zone = %v.zone_index,
+                            %target_zone,
+                            "skipping validator from initial state due to zone mismatch"
+                        );
+                    }
+                    is_active && is_zone_match
+                })
                 .map(|(k, _)| k.clone()),
         ),
         is_full_dkg: onchain_outcome.is_next_full_dkg,

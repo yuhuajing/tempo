@@ -33,6 +33,8 @@ struct ValidatorV2 {
     index: u64,
     added_at_height: u64,
     deactivated_at_height: u64,
+    /// The zone index this validator belongs to.
+    zone_index: u64,
 }
 
 /// Contract-level configuration (owner, initialization flag, and init height).
@@ -171,6 +173,7 @@ impl ValidatorConfigV2 {
             index: v.index,
             addedAtHeight: v.added_at_height,
             deactivatedAtHeight: v.deactivated_at_height,
+            zoneIndex: v.zone_index,
         })
     }
 
@@ -291,6 +294,7 @@ impl ValidatorConfigV2 {
         egress: String,
         added_at_height: u64,
         deactivated_at_height: u64,
+        zone_index: u64,
     ) -> Result<()> {
         let count = self.validator_count()?;
 
@@ -302,6 +306,7 @@ impl ValidatorConfigV2 {
             index: count,
             added_at_height,
             deactivated_at_height,
+            zone_index,
         };
 
         self.validators.push(v)?;
@@ -353,6 +358,7 @@ impl ValidatorConfigV2 {
         validator_address: Address,
         ingress: &str,
         egress: &str,
+        zone_index: u64,
     ) -> Result<()> {
         let mut hasher = Keccak256::new();
         hasher.update(self.storage.chain_id().to_be_bytes());
@@ -360,6 +366,8 @@ impl ValidatorConfigV2 {
         hasher.update(validator_address.as_slice());
         hasher.update(ingress.as_bytes());
         hasher.update(egress.as_bytes());
+        hasher.update(zone_index.to_be_bytes());
+
         let message = hasher.finalize();
 
         let public_key = PublicKey::decode(pubkey.as_slice())
@@ -396,6 +404,7 @@ impl ValidatorConfigV2 {
             call.validatorAddress,
             &call.ingress,
             &call.egress,
+            call.zoneIndex,
         )?;
 
         let block_height = self.storage.block_number();
@@ -409,6 +418,7 @@ impl ValidatorConfigV2 {
             call.egress,
             block_height,
             0,
+            call.zoneIndex,
         )
     }
 
@@ -469,6 +479,7 @@ impl ValidatorConfigV2 {
             call.validatorAddress,
             &call.ingress,
             &call.egress,
+            call.zoneIndex,
         )?;
 
         let block_height = self.storage.block_number();
@@ -486,6 +497,7 @@ impl ValidatorConfigV2 {
             call.egress,
             block_height,
             0,
+            call.zoneIndex,
         )?;
 
         Ok(())
@@ -599,6 +611,7 @@ impl ValidatorConfigV2 {
             egress,
             block_height,
             deactivated_at_height,
+            v1_val.zoneIndex,
         )?;
 
         if deactivated_at_height == 0 {

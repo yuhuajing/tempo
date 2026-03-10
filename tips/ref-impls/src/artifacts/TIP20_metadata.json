@@ -1,0 +1,1889 @@
+{
+	"compiler": {
+		"version": "0.8.31+commit.fd3a2265"
+	},
+	"language": "Solidity",
+	"output": {
+		"abi": [
+			{
+				"inputs": [
+					{
+						"internalType": "string",
+						"name": "_name",
+						"type": "string"
+					},
+					{
+						"internalType": "string",
+						"name": "_symbol",
+						"type": "string"
+					},
+					{
+						"internalType": "string",
+						"name": "_currency",
+						"type": "string"
+					},
+					{
+						"internalType": "contract ITIP20",
+						"name": "_quoteToken",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "admin",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "sender",
+						"type": "address"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "constructor"
+			},
+			{
+				"inputs": [],
+				"name": "ContractPaused",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InsufficientAllowance",
+				"type": "error"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "uint256",
+						"name": "currentBalance",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "expectedBalance",
+						"type": "uint256"
+					},
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "InsufficientBalance",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidAmount",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidBaseToken",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidCurrency",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidQuoteToken",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidRecipient",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidSignature",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidSupplyCap",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidToken",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "InvalidTransferPolicyId",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "NoOptedInSupply",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "PermitExpired",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "PolicyForbids",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "ProtectedAddress",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "SupplyCapExceeded",
+				"type": "error"
+			},
+			{
+				"inputs": [],
+				"name": "Unauthorized",
+				"type": "error"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "owner",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "spender",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "Approval",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "Burn",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "BurnBlocked",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "Mint",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "updater",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "contract ITIP20",
+						"name": "nextQuoteToken",
+						"type": "address"
+					}
+				],
+				"name": "NextQuoteTokenSet",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "updater",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "bool",
+						"name": "isPaused",
+						"type": "bool"
+					}
+				],
+				"name": "PauseStateUpdate",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "updater",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "contract ITIP20",
+						"name": "newQuoteToken",
+						"type": "address"
+					}
+				],
+				"name": "QuoteTokenUpdate",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "funder",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "RewardDistributed",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "holder",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "recipient",
+						"type": "address"
+					}
+				],
+				"name": "RewardRecipientSet",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "bytes32",
+						"name": "role",
+						"type": "bytes32"
+					},
+					{
+						"indexed": true,
+						"internalType": "bytes32",
+						"name": "newAdminRole",
+						"type": "bytes32"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "sender",
+						"type": "address"
+					}
+				],
+				"name": "RoleAdminUpdated",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "bytes32",
+						"name": "role",
+						"type": "bytes32"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "account",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "sender",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "bool",
+						"name": "hasRole",
+						"type": "bool"
+					}
+				],
+				"name": "RoleMembershipUpdated",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "updater",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "uint256",
+						"name": "newSupplyCap",
+						"type": "uint256"
+					}
+				],
+				"name": "SupplyCapUpdate",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "Transfer",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "updater",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "uint64",
+						"name": "newPolicyId",
+						"type": "uint64"
+					}
+				],
+				"name": "TransferPolicyUpdate",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"indexed": false,
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"indexed": true,
+						"internalType": "bytes32",
+						"name": "memo",
+						"type": "bytes32"
+					}
+				],
+				"name": "TransferWithMemo",
+				"type": "event"
+			},
+			{
+				"inputs": [],
+				"name": "BURN_BLOCKED_ROLE",
+				"outputs": [
+					{
+						"internalType": "bytes32",
+						"name": "",
+						"type": "bytes32"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "DOMAIN_SEPARATOR",
+				"outputs": [
+					{
+						"internalType": "bytes32",
+						"name": "",
+						"type": "bytes32"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "ISSUER_ROLE",
+				"outputs": [
+					{
+						"internalType": "bytes32",
+						"name": "",
+						"type": "bytes32"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "PAUSE_ROLE",
+				"outputs": [
+					{
+						"internalType": "bytes32",
+						"name": "",
+						"type": "bytes32"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "PERMIT_TYPEHASH",
+				"outputs": [
+					{
+						"internalType": "bytes32",
+						"name": "",
+						"type": "bytes32"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "UNPAUSE_ROLE",
+				"outputs": [
+					{
+						"internalType": "bytes32",
+						"name": "",
+						"type": "bytes32"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "allowance",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "spender",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "approve",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "balanceOf",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "blanceSlot",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "balanceMappingSlot",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "pure",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "burn",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "burnBlocked",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "memo",
+						"type": "bytes32"
+					}
+				],
+				"name": "burnWithMemo",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "uint64",
+						"name": "newPolicyId",
+						"type": "uint64"
+					}
+				],
+				"name": "changeTransferPolicyId",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "claimRewards",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "maxAmount",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "completeQuoteTokenUpdate",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "currency",
+				"outputs": [
+					{
+						"internalType": "string",
+						"name": "",
+						"type": "string"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "decimals",
+				"outputs": [
+					{
+						"internalType": "uint8",
+						"name": "",
+						"type": "uint8"
+					}
+				],
+				"stateMutability": "pure",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "distributeReward",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "account",
+						"type": "address"
+					}
+				],
+				"name": "getPendingRewards",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "pending",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "_key",
+						"type": "address"
+					}
+				],
+				"name": "getStorageSlot",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "balanceMappingSlot",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "slot",
+						"type": "bytes32"
+					}
+				],
+				"stateMutability": "pure",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "_key",
+						"type": "address"
+					}
+				],
+				"name": "getValue",
+				"outputs": [
+					{
+						"internalType": "bytes32",
+						"name": "slot",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "uint256",
+						"name": "value",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "globalRewardPerToken",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "bytes32",
+						"name": "role",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "address",
+						"name": "account",
+						"type": "address"
+					}
+				],
+				"name": "grantRole",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "account",
+						"type": "address"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "role",
+						"type": "bytes32"
+					}
+				],
+				"name": "hasRole",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "mint",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "memo",
+						"type": "bytes32"
+					}
+				],
+				"name": "mintWithMemo",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "name",
+				"outputs": [
+					{
+						"internalType": "string",
+						"name": "",
+						"type": "string"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "nextQuoteToken",
+				"outputs": [
+					{
+						"internalType": "contract ITIP20",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "nonces",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "optedInSupply",
+				"outputs": [
+					{
+						"internalType": "uint128",
+						"name": "",
+						"type": "uint128"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "pause",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "paused",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "owner",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "spender",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "value",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "deadline",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint8",
+						"name": "v",
+						"type": "uint8"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "r",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "s",
+						"type": "bytes32"
+					}
+				],
+				"name": "permit",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "quoteToken",
+				"outputs": [
+					{
+						"internalType": "contract ITIP20",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "bytes32",
+						"name": "role",
+						"type": "bytes32"
+					}
+				],
+				"name": "renounceRole",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "bytes32",
+						"name": "role",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "address",
+						"name": "account",
+						"type": "address"
+					}
+				],
+				"name": "revokeRole",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "contract ITIP20",
+						"name": "newQuoteToken",
+						"type": "address"
+					}
+				],
+				"name": "setNextQuoteToken",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "newRewardRecipient",
+						"type": "address"
+					}
+				],
+				"name": "setRewardRecipient",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "bytes32",
+						"name": "role",
+						"type": "bytes32"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "adminRole",
+						"type": "bytes32"
+					}
+				],
+				"name": "setRoleAdmin",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "uint256",
+						"name": "newSupplyCap",
+						"type": "uint256"
+					}
+				],
+				"name": "setSupplyCap",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "supplyCap",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "symbol",
+				"outputs": [
+					{
+						"internalType": "string",
+						"name": "",
+						"type": "string"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "systemTransferFrom",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "totalSupply",
+				"outputs": [
+					{
+						"internalType": "uint256",
+						"name": "",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "transfer",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "refund",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "actualUsed",
+						"type": "uint256"
+					}
+				],
+				"name": "transferFeePostTx",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "transferFeePreTx",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					}
+				],
+				"name": "transferFrom",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "from",
+						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "memo",
+						"type": "bytes32"
+					}
+				],
+				"name": "transferFromWithMemo",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "transferPolicyId",
+				"outputs": [
+					{
+						"internalType": "uint64",
+						"name": "",
+						"type": "uint64"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "to",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "amount",
+						"type": "uint256"
+					},
+					{
+						"internalType": "bytes32",
+						"name": "memo",
+						"type": "bytes32"
+					}
+				],
+				"name": "transferWithMemo",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "unpause",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "userRewardInfo",
+				"outputs": [
+					{
+						"internalType": "address",
+						"name": "rewardRecipient",
+						"type": "address"
+					},
+					{
+						"internalType": "uint256",
+						"name": "rewardPerToken",
+						"type": "uint256"
+					},
+					{
+						"internalType": "uint256",
+						"name": "rewardBalance",
+						"type": "uint256"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			}
+		],
+		"devdoc": {
+			"events": {
+				"Approval(address,address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens approved for spending.",
+						"owner": "The address that owns the tokens.",
+						"spender": "The address that is approved to spend the tokens."
+					}
+				},
+				"Burn(address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens burned.",
+						"from": "The address from which tokens were burned."
+					}
+				},
+				"BurnBlocked(address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens burned.",
+						"from": "The address from which tokens were forcibly burned."
+					}
+				},
+				"Mint(address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens minted.",
+						"to": "The address that received the newly minted tokens."
+					}
+				},
+				"PauseStateUpdate(address,bool)": {
+					"params": {
+						"isPaused": "The new pause state of the contract.",
+						"updater": "The address that initiated the pause state change."
+					}
+				},
+				"SupplyCapUpdate(address,uint256)": {
+					"params": {
+						"newSupplyCap": "The new maximum supply limit for the token.",
+						"updater": "The address that initiated the supply cap update."
+					}
+				},
+				"Transfer(address,address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens transferred.",
+						"from": "The address tokens were transferred from.",
+						"to": "The address tokens were transferred to."
+					}
+				},
+				"TransferPolicyUpdate(address,uint64)": {
+					"params": {
+						"newPolicyId": "The new policy identifier that will govern transfers.",
+						"updater": "The address that initiated the policy update."
+					}
+				},
+				"TransferWithMemo(address,address,uint256,bytes32)": {
+					"params": {
+						"amount": "The amount of tokens transferred.",
+						"from": "The address tokens were transferred from.",
+						"memo": "The memo attached to the transfer.",
+						"to": "The address tokens were transferred to."
+					}
+				}
+			},
+			"kind": "dev",
+			"methods": {
+				"burn(uint256)": {
+					"params": {
+						"amount": "The amount of tokens to burn."
+					}
+				},
+				"burnBlocked(address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens to burn.",
+						"from": "The address to burn tokens from."
+					}
+				},
+				"burnWithMemo(uint256,bytes32)": {
+					"params": {
+						"amount": "The amount of tokens to burn.",
+						"memo": "The memo to attach to the burn operation."
+					}
+				},
+				"changeTransferPolicyId(uint64)": {
+					"params": {
+						"newPolicyId": "The new policy identifier to set."
+					}
+				},
+				"getPendingRewards(address)": {
+					"params": {
+						"account": "The address to query pending rewards for."
+					},
+					"returns": {
+						"pending": "The total pending claimable reward amount (stored balance + accrued pending rewards)."
+					}
+				},
+				"mint(address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens to mint.",
+						"to": "The address to mint tokens to."
+					}
+				},
+				"mintWithMemo(address,uint256,bytes32)": {
+					"params": {
+						"amount": "The amount of tokens to mint.",
+						"memo": "The memo to attach to the mint operation.",
+						"to": "The address to mint tokens to."
+					}
+				},
+				"systemTransferFrom(address,address,uint256)": {
+					"details": "In the Tempo node implementation, this function is not exposed via the TIP20 interface and is not externally callable. It is only invoked internally by specific precompiles (like the fee manager precompile), avoiding the need to approve precompiles to spend tokens."
+				},
+				"totalSupply()": {
+					"returns": {
+						"_0": "The total amount of tokens in circulation."
+					}
+				},
+				"transfer(address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens to transfer.",
+						"to": "The address to transfer tokens to."
+					},
+					"returns": {
+						"_0": "success True if the transfer was successful."
+					}
+				},
+				"transferFrom(address,address,uint256)": {
+					"params": {
+						"amount": "The amount of tokens to transfer.",
+						"from": "The address to transfer tokens from.",
+						"to": "The address to transfer tokens to."
+					},
+					"returns": {
+						"_0": "success True if the transfer was successful."
+					}
+				},
+				"transferFromWithMemo(address,address,uint256,bytes32)": {
+					"params": {
+						"amount": "The amount of tokens to transfer.",
+						"from": "The address to transfer tokens from.",
+						"memo": "The memo to attach to the transfer.",
+						"to": "The address to transfer tokens to."
+					},
+					"returns": {
+						"_0": "success True if the transfer was successful."
+					}
+				},
+				"transferWithMemo(address,uint256,bytes32)": {
+					"params": {
+						"amount": "The amount of tokens to transfer.",
+						"memo": "The memo to attach to the transfer.",
+						"to": "The address to transfer tokens to."
+					}
+				}
+			},
+			"stateVariables": {
+				"BURN_BLOCKED_ROLE": {
+					"return": "The burn blocked role identifier.",
+					"returns": {
+						"_0": "The burn blocked role identifier."
+					}
+				},
+				"ISSUER_ROLE": {
+					"return": "The issuer role identifier.",
+					"returns": {
+						"_0": "The issuer role identifier."
+					}
+				},
+				"PAUSE_ROLE": {
+					"return": "The pause role identifier.",
+					"returns": {
+						"_0": "The pause role identifier."
+					}
+				},
+				"UNPAUSE_ROLE": {
+					"return": "The unpause role identifier.",
+					"returns": {
+						"_0": "The unpause role identifier."
+					}
+				},
+				"allowance": {
+					"params": {
+						"owner": "The address that owns the tokens.",
+						"spender": "The address that is approved to spend the tokens."
+					},
+					"return": "The allowance amount.",
+					"returns": {
+						"_0": "The allowance amount."
+					}
+				},
+				"balanceOf": {
+					"params": {
+						"account": "The address to query the balance of."
+					},
+					"return": "The token balance of the account.",
+					"returns": {
+						"_0": "The token balance of the account."
+					}
+				},
+				"paused": {
+					"return": "True if the contract is paused, false otherwise.",
+					"returns": {
+						"_0": "True if the contract is paused, false otherwise."
+					}
+				},
+				"supplyCap": {
+					"return": "The supply cap amount.",
+					"returns": {
+						"_0": "The supply cap amount."
+					}
+				},
+				"transferPolicyId": {
+					"return": "The active transfer policy ID.",
+					"returns": {
+						"_0": "The active transfer policy ID."
+					}
+				}
+			},
+			"version": 1
+		},
+		"userdoc": {
+			"errors": {
+				"ContractPaused()": [
+					{
+						"notice": "Error when attempting an operation while the contract is paused."
+					}
+				],
+				"InsufficientAllowance()": [
+					{
+						"notice": "Error when the spender has insufficient allowance for the requested transfer."
+					}
+				],
+				"InsufficientBalance(uint256,uint256,address)": [
+					{
+						"notice": "Error when an account has insufficient balance for the requested operation."
+					}
+				],
+				"InvalidCurrency()": [
+					{
+						"notice": "Error when an invalid currency identifier is provided."
+					}
+				],
+				"InvalidRecipient()": [
+					{
+						"notice": "Error when attempting to transfer to an invalid recipient address."
+					}
+				],
+				"InvalidSignature()": [
+					{
+						"notice": "The permit signature is invalid (wrong signer, malformed, or zero address recovered)"
+					}
+				],
+				"PermitExpired()": [
+					{
+						"notice": "The permit signature has expired (block.timestamp > deadline)"
+					}
+				],
+				"PolicyForbids()": [
+					{
+						"notice": "Error when a transfer is blocked by the current transfer policy."
+					}
+				],
+				"ProtectedAddress()": [
+					{
+						"notice": "Error when attempting to burn from a protected address."
+					}
+				]
+			},
+			"events": {
+				"Approval(address,address,uint256)": {
+					"notice": "Emitted when an allowance is set between owner and spender."
+				},
+				"Burn(address,uint256)": {
+					"notice": "Emitted when tokens are burned."
+				},
+				"BurnBlocked(address,uint256)": {
+					"notice": "Emitted when tokens are forcibly burned from a blocked account."
+				},
+				"Mint(address,uint256)": {
+					"notice": "Emitted when tokens are minted."
+				},
+				"PauseStateUpdate(address,bool)": {
+					"notice": "Emitted when the contract's pause state changes."
+				},
+				"SupplyCapUpdate(address,uint256)": {
+					"notice": "Emitted when the supply cap is updated."
+				},
+				"Transfer(address,address,uint256)": {
+					"notice": "Emitted when tokens are transferred."
+				},
+				"TransferPolicyUpdate(address,uint64)": {
+					"notice": "Emitted when the transfer policy is updated."
+				},
+				"TransferWithMemo(address,address,uint256,bytes32)": {
+					"notice": "Emitted when tokens are transferred with an attached memo."
+				}
+			},
+			"kind": "user",
+			"methods": {
+				"BURN_BLOCKED_ROLE()": {
+					"notice": "Returns the role identifier for burning tokens from blocked accounts."
+				},
+				"DOMAIN_SEPARATOR()": {
+					"notice": "Returns the EIP-712 domain separator for this token"
+				},
+				"ISSUER_ROLE()": {
+					"notice": "Returns the role identifier for issuing tokens."
+				},
+				"PAUSE_ROLE()": {
+					"notice": "Returns the role identifier for pausing the contract."
+				},
+				"UNPAUSE_ROLE()": {
+					"notice": "Returns the role identifier for unpausing the contract."
+				},
+				"allowance(address,address)": {
+					"notice": "Returns the amount of tokens that spender is allowed to spend on behalf of owner."
+				},
+				"balanceOf(address)": {
+					"notice": "Returns the token balance of a specific account."
+				},
+				"burn(uint256)": {
+					"notice": "Burns tokens from the caller's balance."
+				},
+				"burnBlocked(address,uint256)": {
+					"notice": "Burns tokens from a blocked account (admin function)."
+				},
+				"burnWithMemo(uint256,bytes32)": {
+					"notice": "Burns tokens from the caller's balance with an attached memo."
+				},
+				"changeTransferPolicyId(uint64)": {
+					"notice": "Changes the transfer policy identifier."
+				},
+				"distributeReward(uint256)": {
+					"notice": "Distributes rewards to opted-in token holders."
+				},
+				"getPendingRewards(address)": {
+					"notice": "Calculates the pending claimable rewards for an account without modifying state."
+				},
+				"mint(address,uint256)": {
+					"notice": "Mints new tokens to a specified address."
+				},
+				"mintWithMemo(address,uint256,bytes32)": {
+					"notice": "Mints new tokens to a specified address with an attached memo."
+				},
+				"nonces(address)": {
+					"notice": "Returns the current nonce for an address"
+				},
+				"pause()": {
+					"notice": "Pauses the contract, preventing transfers and other operations."
+				},
+				"paused()": {
+					"notice": "Returns whether the contract is currently paused."
+				},
+				"permit(address,address,uint256,uint256,uint8,bytes32,bytes32)": {
+					"notice": "Approves `spender` to spend `value` tokens on behalf of `owner` via a signed permit"
+				},
+				"supplyCap()": {
+					"notice": "Returns the maximum supply cap for the token."
+				},
+				"totalSupply()": {
+					"notice": "Returns the total token supply."
+				},
+				"transfer(address,uint256)": {
+					"notice": "Transfers tokens from caller to another address."
+				},
+				"transferFrom(address,address,uint256)": {
+					"notice": "Transfers tokens from one address to another using allowance."
+				},
+				"transferFromWithMemo(address,address,uint256,bytes32)": {
+					"notice": "Transfers tokens from one address to another with a memo using allowance."
+				},
+				"transferPolicyId()": {
+					"notice": "Returns the current transfer policy identifier."
+				},
+				"transferWithMemo(address,uint256,bytes32)": {
+					"notice": "Transfers tokens with an attached memo."
+				},
+				"unpause()": {
+					"notice": "Unpauses the contract, allowing transfers and other operations to resume."
+				}
+			},
+			"version": 1
+		}
+	},
+	"settings": {
+		"compilationTarget": {
+			"TIP20.sol": "TIP20"
+		},
+		"evmVersion": "osaka",
+		"libraries": {},
+		"metadata": {
+			"bytecodeHash": "ipfs"
+		},
+		"optimizer": {
+			"enabled": false,
+			"runs": 200
+		},
+		"remappings": []
+	},
+	"sources": {
+		"TIP20.sol": {
+			"keccak256": "0x8dd24d6f2549fdc775a6640bae14e538172223b5050dd0c3644a71268fffacc2",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://8020d82daad72b5521291cdc1896370158c0f3895919f08cf5c763f6a33f4f4d",
+				"dweb:/ipfs/QmVS2G7wjJnzku2ED4Wq4Mpe5Yi1cGdKBpTCcZBb8vrzoz"
+			]
+		},
+		"TIP20Factory.sol": {
+			"keccak256": "0xec30b64e73dddbc208c13832703713597d0c2151dd26d63f15cdbd84e21f2e61",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://417130a9934bb532b10ef3aaa3c2121f5529d4e400a821d0250058287e85996d",
+				"dweb:/ipfs/QmYczqiZEc5XnncyHFNv4tuZWdiy7p12MPQPyVSef8oFh2"
+			]
+		},
+		"TIP403Registry.sol": {
+			"keccak256": "0x5ed2fbb67e172ed0d6823ca30494dc04aab339c26a950b49fd2b04a7e41a8c1a",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://b69b8a0368a5fdb843458e681c1776e7b6970792fc79595daa4182b63b8d4c5a",
+				"dweb:/ipfs/QmXa4xkLGo13WxhhcQVAudhkaSqJofCkTLwTAsae1v7EKn"
+			]
+		},
+		"TempoUtilities.sol": {
+			"keccak256": "0x78e10efba043480ad543fdbb406346643e4f3619902429032339ac9e5abba116",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://2207810c549fdbc87235cd8de2fcd6b1aa619e7b86f602e1b5197ac6b6eb7d0d",
+				"dweb:/ipfs/QmUe2x8keaVJis5pNHCSGax2Te11k78wLYHtCHk378V2sJ"
+			]
+		},
+		"abstracts/TIP20RolesAuth.sol": {
+			"keccak256": "0x77bd57e24b182616e8dd708268d7170707f000bba8a586917787e16592d71a15",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://28f70c897f0f60f51ad95ebf2a3a953feb20efb73e8c2954b445e72180ea9332",
+				"dweb:/ipfs/QmeQTxDTZutCNZRxnAP6MHHAZ2VDhC5rDMTTVSvXNfvS99"
+			]
+		},
+		"forge-std/Vm.sol": {
+			"keccak256": "0xbed7e29b63ea925a59762400e383856c62184e00123a7b90937423c143abc02f",
+			"license": "Unlicense",
+			"urls": [
+				"bzz-raw://9f41c29f491626269bd31692f24ed1fb15e9a81b31141c19595dfc41bd71edf0",
+				"dweb:/ipfs/QmRHwpxs4RoMEyLwQDzQQMFjEDNfCDWp1VhtVsKLsXUFYM"
+			]
+		},
+		"interfaces/ITIP20.sol": {
+			"keccak256": "0xafd563e0980ceccb08b354df509249e70997e99ebb75d14d0d672d3281021b24",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://840adf7e7e577921038c68f6bcb3de4ef8da603dbdb324d72a43d3df2b99b99d",
+				"dweb:/ipfs/QmXfAYJP5wLo9dqMWrsQq85VUrBmJSR4hwRb5dMgAk53b9"
+			]
+		},
+		"interfaces/ITIP20Factory.sol": {
+			"keccak256": "0xa14feee5e585453cb92a83885c8118833854426992c8ded1f9acd3c3e39ae00f",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://997f79e61abb5a8f897e89ccb7170e6b4114e714e0a92d87722e1104f7601724",
+				"dweb:/ipfs/QmbsFUkAXqPgECCuCcEDww4JXwKRcbFVLRUS48Kj1ZB9qP"
+			]
+		},
+		"interfaces/ITIP20RolesAuth.sol": {
+			"keccak256": "0xa41a2827945a15dcf49c1c7aa5da52fa7ed47097968875beebf3ad3a80eacfd7",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://e0c04b009a43704b76b19f802fbc206d8625e25c7fa5b2a8741cb29b53afd8f7",
+				"dweb:/ipfs/QmezcybkuQtaTtYWAXG1hLVjL7QagMbLTk1pDfMXLawxBs"
+			]
+		},
+		"interfaces/ITIP403Registry.sol": {
+			"keccak256": "0xf2d8d973d114b976c870227509cd1118885cf2820b879b7d82cab807d24749f5",
+			"license": "MIT OR Apache-2.0",
+			"urls": [
+				"bzz-raw://948ae40941cf3729ffc182cd1474a1a2f2fc29dfeb559a12ef073aea466c9dc3",
+				"dweb:/ipfs/QmNckq71rTLHFjBTiwZ9FUyCuUqgP3aJqrFWwTBfshoMDJ"
+			]
+		}
+	},
+	"version": 1
+}

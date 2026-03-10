@@ -151,6 +151,7 @@ impl Builder {
                                 active: true,
                                 inboundAddress: net_addr.to_string(),
                                 outboundAddress: net_addr.to_string(),
+                                zoneIndex: 0,
                             },
                         )
                         .unwrap();
@@ -340,10 +341,11 @@ impl ExecutionRuntime {
                         Message::AddValidator(add_validator) => {
                             let AddValidator {
                                 http_url,
-                                address,
+                                address,    
                                 public_key,
                                 addr,
-                                response,
+                                zone_index,
+                                response
                             } = *add_validator;
                             let provider = ProviderBuilder::new()
                                 .wallet(wallet.clone())
@@ -357,6 +359,7 @@ impl ExecutionRuntime {
                                     true,
                                     addr.to_string(),
                                     addr.to_string(),
+                                    zone_index,
                                 )
                                 .send()
                                 .await
@@ -462,6 +465,7 @@ impl ExecutionRuntime {
         address: Address,
         public_key: PublicKey,
         addr: SocketAddr,
+        zone_index: u64,
     ) -> eyre::Result<TransactionReceipt> {
         let (tx, rx) = tokio::sync::oneshot::channel();
         self.to_runtime
@@ -471,6 +475,7 @@ impl ExecutionRuntime {
                     address,
                     public_key,
                     addr,
+                    zone_index,
                     response: tx,
                 }
                 .into(),
@@ -537,6 +542,7 @@ impl ExecutionRuntime {
                     address,
                     public_key,
                     addr,
+                    zone_index:0,
                     response: tx,
                 }
                 .into(),
@@ -807,6 +813,7 @@ struct AddValidator {
     address: Address,
     public_key: PublicKey,
     addr: SocketAddr,
+    zone_index: u64,
     response: tokio::sync::oneshot::Sender<TransactionReceipt>,
 }
 

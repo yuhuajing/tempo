@@ -33,6 +33,7 @@ where
     Ok((actor, mailbox))
 }
 
+
 pub(crate) struct Config {
     pub(crate) epoch_strategy: FixedEpocher,
 
@@ -63,4 +64,12 @@ pub(crate) struct Config {
 
     /// This node's initial share of the bls12381 private key.
     pub(crate) initial_share: Option<Share>,
+
+    /// The number of zones to partition validators into.
+    pub(crate) zone_count: u64,
+}
+
+
+pub(crate) fn get_target_category_for_epoch(epoch: commonware_consensus::types::Epoch) -> u64 {
+    (epoch.get() / 600) % 5
 }

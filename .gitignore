@@ -18,6 +18,10 @@ profile.json.gz
 **/.envrc
 !.envrc
 localnet/**
+my-localnet/**
+tempo-node/**
+tempo-node-2/**
+orqus-sx.log
 
 .claude/
 !docs/.claude/

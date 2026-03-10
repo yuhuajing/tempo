@@ -26,6 +26,7 @@ crate::sol! {
             uint64 index;
             uint64 addedAtHeight;
             uint64 deactivatedAtHeight;
+            uint64 zoneIndex;
         }
 
         // =====================================================================
@@ -72,7 +73,8 @@ crate::sol! {
             bytes32 publicKey,
             string calldata ingress,
             string calldata egress,
-            bytes calldata signature
+            bytes calldata signature,
+            uint64 zoneIndex
         ) external;
 
         /// Deactivate a validator (owner or validator)
@@ -84,7 +86,8 @@ crate::sol! {
             bytes32 publicKey,
             string calldata ingress,
             string calldata egress,
-            bytes calldata signature
+            bytes calldata signature,
+            uint64 zoneIndex
         ) external;
 
         /// Update IP addresses (owner or validator)

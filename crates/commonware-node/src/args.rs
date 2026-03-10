@@ -242,6 +242,10 @@ pub struct Args {
     /// `--datadir`.
     #[arg(long = "consensus.datadir", value_name = "PATH")]
     pub storage_dir: Option<PathBuf>,
+
+    /// The number of zones to partition validators into.
+    #[arg(long = "consensus.zone-count", default_value_t = 1)]
+    pub zone_count: u64,
 }
 
 /// A jiff::SignedDuration that checks that the duration is positive and not zero.

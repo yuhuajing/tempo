@@ -939,6 +939,7 @@ fn initialize_validator_config(
                                 active: true,
                                 inboundAddress: addr.to_string(),
                                 outboundAddress: addr.to_string(),
+                                zoneIndex: 0,
                             },
                         )
                         .wrap_err(
@@ -1010,6 +1011,7 @@ fn initialize_validator_config_v2(
                 let addr = validator.addr;
                 let ingress = addr.to_string();
                 let egress = addr.ip().to_string();
+             
 
                 // message: keccak256(chainId || contractAddr || validatorAddr || ingress || egress)
                 let mut hasher = Keccak256::new();
@@ -1018,6 +1020,7 @@ fn initialize_validator_config_v2(
                 hasher.update(validator_address.as_slice());
                 hasher.update(ingress.as_bytes());
                 hasher.update(egress.as_bytes());
+                hasher.update(0u64.to_be_bytes()); // zoneIndex
                 let message = hasher.finalize();
 
                 let private_key = validator.signing_key.clone().into_inner();
@@ -1031,6 +1034,7 @@ fn initialize_validator_config_v2(
                         ingress: ingress.clone(),
                         egress: egress.clone(),
                         signature: signature.encode().to_vec().into(),
+                        zoneIndex: 0,
                     },
                 )
                 .wrap_err("failed to add validator to V2")?;

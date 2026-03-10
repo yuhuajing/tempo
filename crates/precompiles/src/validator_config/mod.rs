@@ -18,6 +18,8 @@ struct Validator {
     public_key: B256,
     active: bool,
     index: u64,
+    /// The zone index this validator belongs to.
+    zone_index: u64,
     validator_address: Address,
     /// Address where other validators can connect to this validator.
     /// Format: `<hostname|ip>:<port>`
@@ -97,6 +99,7 @@ impl ValidatorConfig {
             validatorAddress: validator_info.validator_address,
             inboundAddress: validator_info.inbound_address,
             outboundAddress: validator_info.outbound_address,
+            zoneIndex: validator_info.zone_index,
         })
     }
 
@@ -123,6 +126,7 @@ impl ValidatorConfig {
                 validator_address: _,
                 inbound_address,
                 outbound_address,
+                zone_index,
             } = self.validators[validator_address].read()?;
 
             validators.push(IValidatorConfig::Validator {
@@ -132,6 +136,7 @@ impl ValidatorConfig {
                 validatorAddress: validator_address,
                 inboundAddress: inbound_address,
                 outboundAddress: outbound_address,
+                zoneIndex: zone_index,
             });
         }
 
@@ -201,6 +206,7 @@ impl ValidatorConfig {
             validator_address: call.newValidatorAddress,
             inbound_address: call.inboundAddress,
             outbound_address: call.outboundAddress,
+            zone_index: call.zoneIndex,
         };
         self.validators[call.newValidatorAddress].write(validator)?;
 
@@ -289,6 +295,7 @@ impl ValidatorConfig {
             validator_address: call.newValidatorAddress,
             inbound_address: call.inboundAddress,
             outbound_address: call.outboundAddress,
+            zone_index: call.zoneIndex,
         };
 
         self.validators[call.newValidatorAddress].write(updated_validator)
