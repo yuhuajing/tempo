@@ -725,6 +725,7 @@ pub(super) struct State {
     pub(super) share: ShareState,
     pub(super) players: ordered::Set<PublicKey>,
     pub(super) syncers: ordered::Set<PublicKey>,
+    pub(super) consensus_participants: ordered::Set<PublicKey>,
     pub(super) is_full_dkg: bool,
 }
 
@@ -748,6 +749,7 @@ impl EncodeSize for State {
             + self.share.encode_size()
             + self.players.encode_size()
             + self.syncers.encode_size()
+            + self.consensus_participants.encode_size()
             + self.is_full_dkg.encode_size()
     }
 }
@@ -760,6 +762,7 @@ impl Write for State {
         self.share.write(buf);
         self.players.write(buf);
         self.syncers.write(buf);
+        self.consensus_participants.write(buf);
         self.is_full_dkg.write(buf);
     }
 }
@@ -779,6 +782,7 @@ impl Read for State {
             share: ReadExt::read(buf)?,
             players: Read::read_cfg(buf, &(range_cfg, ()))?,
             syncers: Read::read_cfg(buf, &(range_cfg, ()))?,
+            consensus_participants: Read::read_cfg(buf, &(range_cfg, ()))?,
             is_full_dkg: ReadExt::read(buf)?,
         })
     }
@@ -856,6 +860,10 @@ impl From<LegacyState> for State {
             share: ShareState::Plaintext(legacy.share),
             players: legacy.players.keys().clone(),
             syncers: legacy.syncers.keys().clone(),
+            // For legacy migration, assume consensus participants are all dealers (no zone filtering history)
+            // or we could leave it empty if not needed, but safer to default to all.
+            // Since `dealers` in LegacyState corresponds to `output.players()`, we can use that.
+            consensus_participants: legacy.dealers.keys().clone(),
             is_full_dkg: legacy.is_full_dkg,
         }
     }
@@ -1368,7 +1376,8 @@ mod tests {
             output,
             share: ShareState::Plaintext(None),
             players: pubkeys.clone(),
-            syncers: pubkeys,
+            syncers: pubkeys.clone(),
+            consensus_participants: pubkeys,
             is_full_dkg: false,
         }
     }

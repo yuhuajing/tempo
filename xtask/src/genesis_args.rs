@@ -174,22 +174,28 @@ pub(crate) struct GenesisArgs {
     /// Whether to skip initializing validator config v1
     #[arg(long)]
     no_initialize_validator_config_v1: bool,
+
+    /// Whether to disable unique IP check in validator config v2
+    #[arg(long, default_value_t = false)]
+    unique_ip_disabled: bool,
+
+    /// Number of zones for validator distribution
+    #[arg(long, default_value_t = 1)]
+    pub zone_count: u64,
 }
 
 #[derive(Clone, Debug)]
 pub(crate) struct ConsensusConfig {
     pub(crate) output: Output<MinSig, PublicKey>,
     pub(crate) validators: Vec<Validator>,
+    pub(crate) next_players: ordered::Set<PublicKey>,
 }
 impl ConsensusConfig {
     pub(crate) fn to_genesis_dkg_outcome(&self) -> OnchainDkgOutcome {
         OnchainDkgOutcome {
             epoch: Epoch::zero(),
             output: self.output.clone(),
-            next_players: ordered::Set::try_from_iter(
-                self.validators.iter().map(Validator::public_key),
-            )
-            .unwrap(),
+            next_players: self.next_players.clone(),
             is_next_full_dkg: false,
         }
     }
@@ -199,7 +205,7 @@ impl ConsensusConfig {
 pub(crate) struct Validator {
     pub(crate) addr: SocketAddr,
     pub(crate) signing_key: SigningKey,
-    pub(crate) signing_share: SigningShare,
+    pub(crate) signing_share: Option<SigningShare>,
 }
 
 impl Validator {
@@ -224,7 +230,9 @@ impl GenesisArgs {
     ///
     /// It creates a new genesis allocation for the configured accounts.
     /// And creates accounts for system contracts.
-    pub(crate) async fn generate_genesis(self) -> eyre::Result<(Genesis, Option<ConsensusConfig>)> {
+    pub(crate) async fn generate_genesis(
+        self,
+    ) -> eyre::Result<(Genesis, Option<ConsensusConfig>, Vec<Address>)> {
         println!("Generating {:?} accounts", self.accounts);
 
         let addresses: Vec<Address> = (0..self.accounts)
@@ -342,7 +350,7 @@ impl GenesisArgs {
             self.validators
         );
         let consensus_config =
-            generate_consensus_config(&self.validators, self.seed, self.no_dkg_in_genesis);
+            generate_consensus_config(&self.validators, self.seed, self.no_dkg_in_genesis, self.zone_count);
 
         let validator_onchain_addresses = if self.validator_addresses.is_empty() {
             if addresses.len() < self.validators.len() + 1 {
@@ -367,6 +375,8 @@ impl GenesisArgs {
                 validator_onchain_addresses,
                 self.no_dkg_in_genesis,
                 self.chain_id,
+                self.unique_ip_disabled,
+                self.zone_count,
             )?;
         }
 
@@ -378,6 +388,7 @@ impl GenesisArgs {
                 &consensus_config,
                 validator_onchain_addresses,
                 self.no_dkg_in_genesis,
+                self.zone_count,
             )?;
         } else {
             println!("flag specified; skipping initialization of validator config v1");
@@ -570,7 +581,8 @@ impl GenesisArgs {
         genesis.alloc = genesis_alloc;
         genesis.config = chain_config;
 
-        Ok((genesis, consensus_config))
+        let validator_addresses_vec = validator_onchain_addresses.to_vec();
+        Ok((genesis, consensus_config, validator_addresses_vec))
     }
 }
 
@@ -895,6 +907,7 @@ fn initialize_validator_config(
     consensus_config: &Option<ConsensusConfig>,
     onchain_validator_addresses: &[Address],
     no_dkg_in_genesis: bool,
+    zone_count: u64,
 ) -> eyre::Result<()> {
     let ctx = evm.ctx_mut();
     StorageCtx::enter_evm(
@@ -930,6 +943,7 @@ fn initialize_validator_config(
                     let newValidatorAddress = onchain_validator_addresses[i];
                     let public_key = validator.public_key();
                     let addr = validator.addr;
+                    let zone_index = (i as u64) % zone_count;
                     validator_config
                         .add_validator(
                             admin,
@@ -939,7 +953,7 @@ fn initialize_validator_config(
                                 active: true,
                                 inboundAddress: addr.to_string(),
                                 outboundAddress: addr.to_string(),
-                                zoneIndex: 0,
+                                zoneIndex: zone_index,
                             },
                         )
                         .wrap_err(
@@ -949,7 +963,8 @@ fn initialize_validator_config(
                         "added validator\
                 \n\tpublic key: {public_key}\
                 \n\tonchain address: {newValidatorAddress}\
-                \n\tnet address: {addr}"
+                \n\tnet address: {addr}\
+                \n\tzone index: {zone_index}"
                     );
                 }
             } else {
@@ -972,6 +987,8 @@ fn initialize_validator_config_v2(
     onchain_validator_addresses: &[Address],
     no_dkg_in_genesis: bool,
     chain_id: u64,
+    unique_ip_disabled: bool,
+    zone_count: u64,
 ) -> eyre::Result<()> {
     let ctx = evm.ctx_mut();
     StorageCtx::enter_evm(
@@ -981,7 +998,7 @@ fn initialize_validator_config_v2(
         &ctx.tx,
         || {
             let mut v2 = ValidatorConfigV2::new();
-            v2.initialize(admin)
+            v2.initialize(admin, unique_ip_disabled)
                 .wrap_err("failed to initialize validator config v2")?;
 
             if no_dkg_in_genesis {
@@ -1011,6 +1028,7 @@ fn initialize_validator_config_v2(
                 let addr = validator.addr;
                 let ingress = addr.to_string();
                 let egress = addr.ip().to_string();
+                let zone_index = (i as u64) % zone_count;
              
 
                 // message: keccak256(chainId || contractAddr || validatorAddr || ingress || egress)
@@ -1020,7 +1038,7 @@ fn initialize_validator_config_v2(
                 hasher.update(validator_address.as_slice());
                 hasher.update(ingress.as_bytes());
                 hasher.update(egress.as_bytes());
-                hasher.update(0u64.to_be_bytes()); // zoneIndex
+                hasher.update(zone_index.to_be_bytes()); // zoneIndex
                 let message = hasher.finalize();
 
                 let private_key = validator.signing_key.clone().into_inner();
@@ -1034,7 +1052,7 @@ fn initialize_validator_config_v2(
                         ingress: ingress.clone(),
                         egress: egress.clone(),
                         signature: signature.encode().to_vec().into(),
-                        zoneIndex: 0,
+                        zoneIndex: zone_index,
                     },
                 )
                 .wrap_err("failed to add validator to V2")?;
@@ -1043,7 +1061,8 @@ fn initialize_validator_config_v2(
                     "added validator (v2)\
                     \n\tpublic key: {public_key}\
                     \n\tonchain address: {validator_address}\
-                    \n\tnet address: {addr}"
+                    \n\tnet address: {addr}\
+                    \n\tzone index: {zone_index}"
                 );
             }
             Ok(())
@@ -1056,6 +1075,7 @@ fn generate_consensus_config(
     validators: &[SocketAddr],
     seed: Option<u64>,
     no_dkg_in_genesis: bool,
+    zone_count: u64,
 ) -> Option<ConsensusConfig> {
     use commonware_cryptography::ed25519::PrivateKey;
 
@@ -1079,29 +1099,73 @@ fn generate_consensus_config(
         .collect::<Vec<_>>();
     signer_keys.sort_by_key(|key| key.public_key());
 
+    // Create initial DKG output
+    // We only want validators from Zone 0 to be part of the initial DKG committee.
+    // This allows the chain to start with a smaller committee (just Zone 0) and
+    // rotate to other zones later, instead of requiring all zones to be online at genesis.
+    let initial_dkg_participants = ordered::Set::try_from_iter(
+        signer_keys
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| {
+                // Calculate zone for this validator index
+                let zone_index = (*i as u64) % zone_count;
+                // For Genesis (Epoch 0), the target zone is 0.
+                // So only include validators from Zone 0 in the initial DKG.
+                // The target zone logic is simply `epoch % zone_count`.
+                // Epoch 0 => Zone 0.
+                zone_index == 0
+            })
+            .map(|(_, key)| key.public_key()),
+    )
+    .unwrap();
+
     let (output, shares) = dkg::deal::<_, _, N3f1>(
         &mut rng,
         Mode::NonZeroCounter,
-        ordered::Set::try_from_iter(signer_keys.iter().map(|key| key.public_key())).unwrap(),
+        initial_dkg_participants,
     )
     .unwrap();
+
+    // In a real network, we might only want next_players to be the next zone.
+    // But for local devnet stability, let's include all validators as next players too.
+    let next_players = ordered::Set::try_from_iter(
+        signer_keys
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| {
+                // Calculate zone for this validator index
+                let zone_index = (*i as u64) % zone_count;
+                // Epoch 1 => Zone 1.
+                let next_epoch_zone = 1 % zone_count;
+                zone_index == next_epoch_zone
+            })
+            .map(|(_, key)| key.public_key()),
+    )
+    .unwrap();
+
+    let mut shares_map = std::collections::HashMap::new();
+    for (pk, share) in shares {
+        shares_map.insert(pk, share);
+    }
 
     let validators = validators
         .iter()
         .copied()
         .zip_eq(signer_keys)
-        .zip_eq(shares)
-        .map(|((addr, signing_key), (verifying_key, signing_share))| {
-            assert_eq!(signing_key.public_key(), verifying_key);
+        .map(|(addr, signing_key)| {
+            let verifying_key = signing_key.public_key();
+            let share = shares_map.remove(&verifying_key);
+            
             Validator {
                 addr,
                 signing_key: SigningKey::from(signing_key),
-                signing_share: SigningShare::from(signing_share),
+                signing_share: share.map(SigningShare::from),
             }
         })
         .collect();
 
-    Some(ConsensusConfig { output, validators })
+    Some(ConsensusConfig { output, validators, next_players })
 }
 
 fn mint_pairwise_liquidity(

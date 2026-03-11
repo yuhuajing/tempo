@@ -47,7 +47,7 @@ impl GenerateDevnet {
         } = self;
 
         let seed = genesis_args.seed;
-        let (genesis, consensus_config) = genesis_args
+        let (genesis, consensus_config, _) = genesis_args
             .generate_genesis()
             .await
             .wrap_err("failed to generate genesis")?;
@@ -113,65 +113,79 @@ impl GenerateDevnet {
             all_configs.push((
                 validator.clone(),
                 ConfigOutput {
-                    execution_genesis_url: genesis_url.clone(),
-
-                    devmode,
-                    node_image_tag: image_tag.clone(),
-
                     consensus_on_disk_signing_key: validator.signing_key.to_string(),
-                    consensus_on_disk_signing_share: validator.signing_share.to_string(),
-
-                    // FIXME(janis): this should not be zero
-                    consensus_fee_recipient: Address::ZERO,
+                    consensus_on_disk_signing_share: validator
+                        .signing_share
+                        .as_ref()
+                        .map(|s| s.to_string()),
 
                     consensus_p2p_port,
-                    consensus_metrics_port,
                     execution_p2p_port,
 
                     execution_p2p_disc_key: execution_p2p_signing_key.display_secret().to_string(),
-
-                    // set in next loop, before writing.
-                    execution_peers: vec![],
+                    execution_p2p_identity: format!("{execution_p2p_identity:x}"),
                 },
             ));
-
-            println!("created a config for validator `{}`", validator.addr);
         }
-
-        for (validator, mut config) in all_configs {
-            config.execution_peers = execution_peers.clone();
-            let config_json = serde_json::to_string_pretty(&config)
-                .wrap_err("failed to convert config to json")?;
-            // TODO: use Path::with_added_extension once we are on 1.91
-            let dst = output.join(format!("{}.json", validator.addr));
-            std::fs::write(&dst, config_json).wrap_err_with(|| {
-                format!("failed to write deployment config to `{}`", dst.display())
-            })?;
-            println!("wrote config to `{}`", dst.display());
-        }
-        eprintln!("config files written");
 
         let genesis_ser = serde_json::to_string_pretty(&genesis)
             .wrap_err("failed serializing genesis as json")?;
-        let dst = output.join("genesis.json");
-        std::fs::write(&dst, &genesis_ser)
-            .wrap_err_with(|| format!("failed writing genesis to `{}`", dst.display()))?;
-        println!("wrote genesis to `{}`", dst.display());
+        let genesis_dst = output.join("genesis.json");
+        std::fs::write(&genesis_dst, &genesis_ser)
+            .wrap_err_with(|| format!("failed writing genesis to `{}`", genesis_dst.display()))?;
+
+        for (validator, config) in all_configs.into_iter() {
+            let target_dir = validator.dst_dir(&output);
+            std::fs::create_dir(&target_dir).wrap_err_with(|| {
+                format!(
+                    "failed creating target directory to store validator specifici keys at `{}`",
+                    &target_dir.display()
+                )
+            })?;
+
+            let signing_key_dst = validator.dst_signing_key(&output);
+            std::fs::write(&signing_key_dst, config.consensus_on_disk_signing_key).wrap_err_with(
+                || {
+                    format!(
+                        "failed writing signing key to `{}`",
+                        signing_key_dst.display()
+                    )
+                },
+            )?;
+            let signing_share_dst = validator.dst_signing_share(&output);
+            if let Some(share_content) = config.consensus_on_disk_signing_share {
+                std::fs::write(&signing_share_dst, share_content).wrap_err_with(|| {
+                    format!(
+                        "failed writing signing share to `{}`",
+                        signing_share_dst.display()
+                    )
+                })?;
+            }
+
+            let enode_key_dst = validator.dst_dir(&output).join("enode.key");
+            std::fs::write(&enode_key_dst, config.execution_p2p_disc_key).wrap_err_with(|| {
+                format!("failed writing enode key to `{}`", enode_key_dst.display())
+            })?;
+            let enode_identity_dst = validator.dst_dir(&output).join("enode.identity");
+            std::fs::write(&enode_identity_dst, &config.execution_p2p_identity).wrap_err_with(
+                || {
+                    format!(
+                        "failed writing enode identity to `{}`",
+                        enode_identity_dst.display()
+                    )
+                },
+            )?;
+        }
         Ok(())
     }
 }
 
 #[derive(Debug, Serialize)]
 pub(crate) struct ConfigOutput {
-    devmode: bool,
     consensus_on_disk_signing_key: String,
-    consensus_on_disk_signing_share: String,
+    consensus_on_disk_signing_share: Option<String>,
     consensus_p2p_port: u16,
-    consensus_fee_recipient: Address,
-    consensus_metrics_port: u16,
-    node_image_tag: String,
-    execution_genesis_url: String,
     execution_p2p_port: u16,
-    execution_peers: Vec<String>,
     execution_p2p_disc_key: String,
+    execution_p2p_identity: String,
 }

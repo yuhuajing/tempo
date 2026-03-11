@@ -3,6 +3,8 @@
 	"editor.formatOnSave": true,
 	"markdown.validate.enabled": true,
 	"biome.requireConfiguration": true,
+	"files.autoSave": "afterDelay",
+	"files.autoSaveDelay": 100,
 	"tailwindCSS.classFunctions": ["cva", "cx"],
   "biome.enabled": true,
   "biome.runFromTemporaryLocation": true,

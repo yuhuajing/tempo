@@ -20,7 +20,7 @@ impl GenerateGenesis {
             output,
             genesis_args,
         } = self;
-        let (genesis, consensus_config) = genesis_args
+        let (genesis, consensus_config, _) = genesis_args
             .generate_genesis()
             .await
             .wrap_err("failed generating genesis")?;
@@ -67,19 +67,19 @@ impl GenerateGenesis {
                         )
                     })?;
                 let signing_share_dst = validator.dst_signing_share(&output);
-                validator
-                    .signing_share
-                    .write_to_file(&signing_share_dst)
-                    .wrap_err_with(|| {
+                if let Some(share) = &validator.signing_share {
+                    share.write_to_file(&signing_share_dst).wrap_err_with(|| {
                         format!(
                             "failed writing bls12381 signing share to `{}`",
                             signing_share_dst.display()
                         )
                     })?;
+                }
+
                 println!(
-                    "validator keys written to `{}`, `{}`",
-                    signing_key_dst.display(),
-                    signing_share_dst.display()
+                    "wrote genesis config for validator `{}` to `{}`",
+                    validator.addr,
+                    output.display()
                 );
             }
         } else {

@@ -331,7 +331,7 @@ fn main() -> eyre::Result<()> {
                     .config_mut()
                     .network
                     .discovery
-                    .enable_discv5_discovery = true;
+                    .enable_discv5_discovery = false;
 
                 // Resolve the follow URL:
                 // --follow or --follow=auto -> use chain-specific default

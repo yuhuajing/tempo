@@ -595,6 +595,7 @@ where
             dkg.epoch = %round.epoch(),
             block.height = %block.height(),
             block.extra_data.bytes = block.header().extra_data().len(),
+            proposer = %block.header().beneficiary(),
         ),
         err,
     )]
@@ -618,6 +619,22 @@ where
         TStorageContext: commonware_runtime::Metrics + Clock + commonware_runtime::Storage,
         TSender: Sender<PublicKey = PublicKey>,
     {
+        // Calculate target zone for logging (requested by user to show on every block)
+        // Note: In the original logic at the end of the function, next_epoch is based on onchain_outcome.epoch + 1.
+        // Since onchain_outcome.epoch is typically round.epoch() + 1 (the new epoch we are entering),
+        // we use round.epoch() + 2 here to match that logic for logging purposes.
+        let next_epoch_log = round.epoch().get() + 2;
+        // let epoch_length = self.config.execution_node.chain_spec().info.epoch_length().unwrap_or(600);
+        let zone_count = self.config.zone_count;
+        let target_zone = next_epoch_log % zone_count;
+        info!(
+            target = "orqus-sx-dkg-finalized-block",
+            next_epoch = %next_epoch_log,
+            %target_zone,
+            proposer = %block.header().beneficiary(),
+            "calculating validator set for next epoch based on zone",
+        );
+
         let epoch_info = self
             .config
             .epoch_strategy
@@ -793,16 +810,37 @@ where
         } else {
             self.metrics.successes.inc();
         }
-       let next_epoch = onchain_outcome.epoch.get() + 1;
-        let epoch_length = self.config.execution_node.chain_spec().info.epoch_length().unwrap_or(600);
+        let next_epoch = onchain_outcome.epoch.get() + 1;
+        // let epoch_length = self.config.execution_node.chain_spec().info.epoch_length().unwrap_or(600);
         let zone_count = self.config.zone_count;
-        let target_zone = (next_epoch / epoch_length) % zone_count; 
-        info!(
-            target = "orqus-sx",
-            %next_epoch,
-            %target_zone,
-            "calculating validator set for next epoch based on zone",
+        let target_zone = next_epoch % zone_count;
+        
+        // Calculate participants for the NEW epoch (which is onchain_outcome.epoch + 1, wait, no)
+        // onchain_outcome.epoch is the epoch we are *entering*.
+        // `syncers` are for the epoch AFTER that.
+        // `consensus_participants` are for `onchain_outcome.epoch`.
+        
+        let current_target_zone = onchain_outcome.epoch.get() % zone_count;
+        let consensus_participants = ordered::Set::from_iter_dedup(
+            all_validators
+                .iter_pairs()
+                .filter(|(_, v)| {
+                    let is_active = v.active;
+                    let is_zone_match = v.zone_index == current_target_zone;
+                    debug!(
+                        target = "orqus-sx-dkg-finalized-block-participants",
+                        validator = %v.public_key,
+                        validator_zone = %v.zone_index,
+                        %current_target_zone,
+                        %is_active,
+                        %is_zone_match,
+                        "filtering consensus participant"
+                    );
+                    is_active && is_zone_match
+                })
+                .map(|(k, _)| k.clone()),
         );
+
         Ok(Some(state::State {
             epoch: onchain_outcome.epoch,
             seed: Summary::random(&mut self.context),
@@ -815,27 +853,20 @@ where
                     .filter(|(_, v)| {
                         let is_active = v.active;
                         let is_zone_match = v.zone_index == target_zone;
-                        if !is_zone_match {
-                            debug!(
-                                target = "orqus-sx",
-                                validator = %v.public_key,
-                                validator_zone = %v.zone_index,
-                                %target_zone,
-                                "skipping validator due to zone mismatch"
-                            );
-                        } else {
-                            debug!(
-                                target = "orqus-sx",
-                                validator = %v.public_key,
-                                validator_zone = %v.zone_index,
-                                %target_zone,
-                                "validator matched zone"
-                            );
-                        }
+                        debug!(
+                            target = "orqus-sx-dkg-finalized-block-syncers",
+                            validator = %v.public_key,
+                            validator_zone = %v.zone_index,
+                            %target_zone,
+                            %next_epoch,
+                            skipped = !is_zone_match,
+                            "checked validator zone"
+                        );
                         is_active && is_zone_match
                     })
                     .map(|(k, _)| k.clone()),
             ),
+            consensus_participants,
             is_full_dkg: onchain_outcome.is_next_full_dkg,
         }))
     }
@@ -900,6 +931,31 @@ where
         )
         .await;
 
+        let next_epoch = onchain_outcome.epoch.get() + 1;
+        // let epoch_length = self.config.execution_node.chain_spec().info.epoch_length().unwrap_or(600);
+        let zone_count = self.config.zone_count;
+        let target_zone = next_epoch % zone_count;
+        
+        let current_target_zone = onchain_outcome.epoch.get() % zone_count;
+        let consensus_participants = ordered::Set::from_iter_dedup(
+            all_validators
+                .iter_pairs()
+                .filter(|(_, v)| {
+                    let is_active = v.active;
+                    let is_zone_match = v.zone_index == current_target_zone;
+                    is_active && is_zone_match
+                })
+                .map(|(k, _)| k.clone()),
+        );
+
+        info!(
+            target = "orqus-sx-dkg-finalized-boundary",
+            %next_epoch,
+            %target_zone,
+            proposer = %block.header().beneficiary(),
+            "calculating validator set for next epoch based on zone (boundary)",
+        );
+
         Ok(Some(state::State {
             epoch: onchain_outcome.epoch,
             seed: Summary::random(&mut self.context),
@@ -909,9 +965,23 @@ where
             syncers: ordered::Set::from_iter_dedup(
                 all_validators
                     .iter_pairs()
-                    .filter(|(_, v)| v.active)
+                    .filter(|(_, v)| {
+                        let is_active = v.active;
+                        let is_zone_match = v.zone_index == target_zone;
+                        debug!(
+                            target = "orqus-sx-dkg-finalized-boundary-syncers",
+                            validator = %v.public_key,
+                            validator_zone = %v.zone_index,
+                            %target_zone,
+                            %next_epoch,
+                            skipped = !is_zone_match,
+                            "checked validator zone"
+                        );
+                        is_active && is_zone_match
+                    })
                     .map(|(k, _)| k.clone()),
             ),
+            consensus_participants,
             is_full_dkg: onchain_outcome.is_next_full_dkg,
         }))
     }
@@ -1228,13 +1298,30 @@ where
 
     #[instrument(skip_all, fields(epoch = %state.epoch), err(level = Level::WARN))]
     fn enter_epoch(&mut self, state: &state::State) -> eyre::Result<()> {
+        let zone_count = self.config.zone_count;
+        let target_zone = state.epoch.get() % zone_count;
+
+        info!(
+            target = "orqus-sx-dkg-enter-epoch",
+            epoch = %state.epoch,
+            %zone_count,
+            %target_zone,
+            participants_count = state.consensus_participants.len(),
+            "instructing epoch manager to enter epoch"
+        );
+        debug!(
+            target = "orqus-sx-dkg-enter-epoch-participants",
+            participants = ?state.consensus_participants,
+            "consensus participants details"
+        );
+
         self.config
             .epoch_manager
             .enter(
                 state.epoch,
                 state.output.public().clone(),
                 state.share.clone().into_inner(),
-                state.dealers().clone(),
+                state.consensus_participants.clone(),
             )
             .wrap_err("could not instruct epoch manager to enter epoch")
     }
@@ -1339,13 +1426,27 @@ where
     info!(%newest_height, "setting sync floor");
     marshal.set_floor(newest_height).await;
     let next_epoch = onchain_outcome.epoch.get() + 1;
-    let epoch_length = node.chain_spec().info.epoch_length().unwrap_or(600);
-    let target_zone = (next_epoch / epoch_length) % zone_count; 
+    // let epoch_length = node.chain_spec().info.epoch_length().unwrap_or(600);
+    let target_zone = next_epoch % zone_count; 
     info!(
-        target = "orqus-sx",
+        target = "orqus-sx-dkg-initializer",
         %next_epoch,
         %target_zone,
         "calculating initial validator set based on zone",
+    );
+
+    // Filter participants for the CURRENT epoch based on Zone
+    // let current_epoch_length = node.chain_spec().info.epoch_length().unwrap_or(600);
+    let current_target_zone = onchain_outcome.epoch.get() % zone_count;
+    let consensus_participants = ordered::Set::from_iter_dedup(
+        all_validators
+            .iter_pairs()
+            .filter(|(_, v)| {
+                let is_active = v.active;
+                let is_zone_match = v.zone_index == current_target_zone;
+                is_active && is_zone_match
+            })
+            .map(|(k, _)| k.clone()),
     );
 
     Ok(State {
@@ -1360,19 +1461,20 @@ where
                 .filter(|(_, v)| {
                     let is_active = v.active;
                     let is_zone_match = v.zone_index == target_zone;
-                    if !is_zone_match {
                         debug!(
-                            target = "orqus-sx",
+                            target = "orqus-sx-dkg-initializer-syncers",
                             validator = %v.public_key,
                             validator_zone = %v.zone_index,
                             %target_zone,
-                            "skipping validator from initial state due to zone mismatch"
+                            %next_epoch,
+                            skipped = !is_zone_match,
+                            "checked validator zone"
                         );
-                    }
                     is_active && is_zone_match
                 })
                 .map(|(k, _)| k.clone()),
         ),
+        consensus_participants,
         is_full_dkg: onchain_outcome.is_next_full_dkg,
     })
 }

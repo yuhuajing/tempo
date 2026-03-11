@@ -258,6 +258,7 @@ pub async fn setup_validators(
             subblock_broadcast_interval: Duration::from_millis(50),
             fcu_heartbeat_interval: Duration::from_secs(300),
             feed_state,
+            zone_count: 1, // Default to 1 zone for e2e tests
         };
 
         nodes.push(TestingNode::new(

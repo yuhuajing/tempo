@@ -39,8 +39,9 @@ impl GenerateLocalnet {
 
         // Copy the seed here before genesis_args are consumed.
         let seed = genesis_args.seed;
+        let zone_count = genesis_args.zone_count;
 
-        let (genesis, consensus_config) = genesis_args
+        let (genesis, consensus_config, validator_addresses) = genesis_args
             .generate_genesis()
             .await
             .wrap_err("failed to generate genesis")?;
@@ -85,8 +86,11 @@ impl GenerateLocalnet {
             rand_08::rngs::StdRng::seed_from_u64(seed.unwrap_or_else(rand_08::random::<u64>));
         let mut trusted_peers = vec![];
 
+        let mut start_script = String::from("#!/bin/bash\n\n# Start localnet nodes\n\n");
+
         let mut all_configs = vec![];
-        for validator in &consensus_config.validators {
+        for (i, validator) in consensus_config.validators.iter().enumerate() {
+            let validator_address = validator_addresses[i];
             let (execution_p2p_signing_key, execution_p2p_identity) = {
                 let (sk, pk) = SECP256K1.generate_keypair(&mut rng);
                 (sk, pk2id(&pk))
@@ -104,7 +108,10 @@ impl GenerateLocalnet {
                 validator.clone(),
                 ConfigOutput {
                     consensus_on_disk_signing_key: validator.signing_key.to_string(),
-                    consensus_on_disk_signing_share: validator.signing_share.to_string(),
+                    consensus_on_disk_signing_share: validator
+                        .signing_share
+                        .as_ref()
+                        .map(|s| s.to_string()),
 
                     consensus_p2p_port,
                     execution_p2p_port,
@@ -112,6 +119,7 @@ impl GenerateLocalnet {
                     execution_p2p_disc_key: execution_p2p_signing_key.display_secret().to_string(),
                     execution_p2p_identity: format!("{execution_p2p_identity:x}"),
                 },
+                validator_address,
             ));
         }
 
@@ -121,7 +129,7 @@ impl GenerateLocalnet {
         std::fs::write(&genesis_dst, &genesis_ser)
             .wrap_err_with(|| format!("failed writing genesis to `{}`", genesis_dst.display()))?;
 
-        for (validator, config) in all_configs.into_iter() {
+        for (validator, config, validator_address) in all_configs.into_iter() {
             let target_dir = validator.dst_dir(&output);
             std::fs::create_dir(&target_dir).wrap_err_with(|| {
                 format!(
@@ -140,13 +148,15 @@ impl GenerateLocalnet {
                 },
             )?;
             let signing_share_dst = validator.dst_signing_share(&output);
-            std::fs::write(&signing_share_dst, config.consensus_on_disk_signing_share)
-                .wrap_err_with(|| {
+            if let Some(share_content) = config.consensus_on_disk_signing_share {
+                std::fs::write(&signing_share_dst, share_content).wrap_err_with(|| {
                     format!(
                         "failed writing signing share to `{}`",
                         signing_share_dst.display()
                     )
                 })?;
+            }
+
             let enode_key_dst = validator.dst_dir(&output).join("enode.key");
             std::fs::write(&enode_key_dst, config.execution_p2p_disc_key).wrap_err_with(|| {
                 format!("failed writing enode key to `{}`", enode_key_dst.display())
@@ -162,10 +172,9 @@ impl GenerateLocalnet {
             )?;
 
             println!("run the node with the following command:\n");
-            let cmd = format!(
+            let mut cmd = format!(
                 "cargo run --bin tempo -- node \
                 \\\n--consensus.signing-key {signing_key} \
-                \\\n--consensus.signing-share {signing_share} \
                 \\\n--consensus.listen-address 127.0.0.1:{listen_port} \
                 \\\n--consensus.metrics-address 127.0.0.1:{metrics_port} \
                 \\\n--chain {genesis} \
@@ -175,9 +184,18 @@ impl GenerateLocalnet {
                 \\\n--discovery.port {execution_p2p_port} \
                 \\\n--p2p-secret-key {execution_p2p_secret_key} \
                 \\\n--authrpc.port {authrpc_port} \
+                \\\n--http \
+                \\\n--http.port {http_port} \
+                \\\n--ws \
+                \\\n--ws.port {ws_port} \
+                \\\n--http.api eth,net,web3,txpool,trace,admin \
+                \\\n--color never \
+                \\\n--consensus.zone-count {zone_count} \
+                \\\n-vvvv \
+                \\\n--consensus.bypass-ip-check \
+                \\\n--consensus.allow-private-ips \
                 \\\n--consensus.fee-recipient {fee_recipient}",
                 signing_key = signing_key_dst.display(),
-                signing_share = signing_share_dst.display(),
                 listen_port = config.consensus_p2p_port,
                 metrics_port = config.consensus_p2p_port + 2,
                 genesis = genesis_dst.display(),
@@ -185,11 +203,43 @@ impl GenerateLocalnet {
                 trusted_peers = trusted_peers.join(","),
                 execution_p2p_port = config.execution_p2p_port,
                 execution_p2p_secret_key = enode_key_dst.display(),
-                fee_recipient = Address::ZERO,
+                fee_recipient = validator_address,
                 authrpc_port = config.execution_p2p_port + 2,
+                http_port = config.consensus_p2p_port + 4,
+                ws_port = config.consensus_p2p_port + 5,
             );
+
+            if validator.signing_share.is_some() {
+                cmd.push_str(&format!(" \\\n--consensus.signing-share {}", signing_share_dst.display()));
+            }
+
+            cmd.push_str(&format!(" >./orqus-sx-{}.log 2>&1 &", config.execution_p2p_port));
+
+            
+
             println!("{cmd}\n\n");
+            start_script.push_str(&cmd);
+            start_script.push_str("\n\n");
         }
+
+        let start_script_path = output.join("start.sh");
+        std::fs::write(&start_script_path, &start_script)
+            .wrap_err_with(|| format!("failed writing start script to `{}`", start_script_path.display()))?;
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if let Ok(file) = std::fs::File::open(&start_script_path) {
+                if let Ok(metadata) = file.metadata() {
+                    let mut perms = metadata.permissions();
+                    perms.set_mode(0o755);
+                    let _ = std::fs::set_permissions(&start_script_path, perms);
+                }
+            }
+        }
+
+        println!("Localnet start script generated at: {}", start_script_path.display());
+
         Ok(())
     }
 }
@@ -197,7 +247,7 @@ impl GenerateLocalnet {
 #[derive(Debug, Serialize)]
 pub(crate) struct ConfigOutput {
     consensus_on_disk_signing_key: String,
-    consensus_on_disk_signing_share: String,
+    consensus_on_disk_signing_share: Option<String>,
     consensus_p2p_port: u16,
     execution_p2p_port: u16,
     execution_p2p_disc_key: String,

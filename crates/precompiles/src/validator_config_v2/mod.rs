@@ -43,14 +43,16 @@ struct Config {
     owner: Address,
     is_init: bool,
     init_at_height: u64,
+    unique_ip_check_disabled: bool,
 }
 
 impl Config {
-    fn new(owner: Address, is_init: bool, init_at_height: u64) -> Self {
+    fn new(owner: Address, is_init: bool, init_at_height: u64, unique_ip_check_disabled: bool) -> Self {
         Self {
             owner,
             is_init,
             init_at_height,
+            unique_ip_check_disabled,
         }
     }
 
@@ -87,11 +89,11 @@ impl ValidatorConfigV2 {
     /// [`migrate_validator`](Self::migrate_validator) copies validators one-by-one
     /// and [`initialize_if_migrated`](Self::initialize_if_migrated) flips `is_init`
     /// once all V1 validators have been migrated.
-    pub fn initialize(&mut self, owner: Address) -> Result<()> {
+    pub fn initialize(&mut self, owner: Address, unique_ip_check_disabled: bool) -> Result<()> {
         trace!(address=%self.address, %owner, "Initializing validator config v2 precompile");
         self.__initialize()?;
 
-        let config = Config::new(owner, true, self.storage.block_number());
+        let config = Config::new(owner, true, self.storage.block_number(), unique_ip_check_disabled);
 
         self.config.write(config)
     }
@@ -261,6 +263,9 @@ impl ValidatorConfigV2 {
 
     fn require_unique_ingress_ip(&self, ingress: &str) -> Result<B256> {
         let ingress_hash = Self::ingress_ip_key(ingress)?;
+        if self.config.read()?.unique_ip_check_disabled {
+            return Ok(ingress_hash);
+        }
         if self.active_ingress_ips[ingress_hash].read()? {
             Err(ValidatorConfigV2Error::ingress_already_exists(
                 ingress.to_string(),
@@ -563,6 +568,7 @@ impl ValidatorConfigV2 {
                 owner: config.owner,
                 is_init: false,
                 init_at_height: 0,
+                unique_ip_check_disabled: false, // Default to false during migration
             })?;
         }
 
@@ -724,7 +730,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             assert_eq!(vc.owner()?, owner);
             assert!(vc.is_initialized()?);
@@ -742,7 +748,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             let (pubkey, signature) = make_test_keypair_and_signature(
                 validator,
@@ -788,7 +794,7 @@ mod tests {
         let non_owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             let result = vc.add_validator(
                 non_owner,
@@ -806,7 +812,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             let result = vc.add_validator(
                 owner,
@@ -834,7 +840,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -862,7 +868,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             // First validator
             let addr1 = Address::random();
@@ -907,7 +913,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -952,7 +958,7 @@ mod tests {
         let third_party = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1004,7 +1010,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             // Add initial validator and track the old key
             let (old_pubkey, old_sig) = make_test_keypair_and_signature(
@@ -1079,7 +1085,7 @@ mod tests {
         let v2 = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1119,7 +1125,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1164,7 +1170,7 @@ mod tests {
         let new_owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.transfer_ownership(
                 owner,
@@ -1194,7 +1200,7 @@ mod tests {
         let new_address = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             let (pubkey, sig) = make_test_keypair_and_signature(
                 validator,
@@ -1239,7 +1245,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1277,7 +1283,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             assert_eq!(vc.get_next_full_dkg_ceremony()?, 0);
 
@@ -1324,7 +1330,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             let addr1 = Address::random();
             let (pubkey1, sig1) = make_test_keypair_and_signature(
@@ -1586,7 +1592,7 @@ mod tests {
         let validator_addr = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             // Add first validator
             let (pubkey1, sig1) = make_test_keypair_and_signature(
@@ -1673,7 +1679,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1699,7 +1705,7 @@ mod tests {
         let v1 = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1819,7 +1825,7 @@ mod tests {
 
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1908,7 +1914,7 @@ mod tests {
         let third_party = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1947,7 +1953,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -1995,7 +2001,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2043,7 +2049,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2076,7 +2082,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2109,7 +2115,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2143,7 +2149,7 @@ mod tests {
         let v2 = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2176,7 +2182,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2208,7 +2214,7 @@ mod tests {
         let new_address = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2244,7 +2250,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             let addr1 = Address::random();
             let (pubkey, sig) = make_test_keypair_and_signature(
@@ -2296,7 +2302,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             // Add validator with IPv6 ingress
             vc.storage.set_block_number(200);
@@ -2318,7 +2324,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2345,7 +2351,7 @@ mod tests {
         let v1 = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             vc.storage.set_block_number(200);
             vc.add_validator(
@@ -2379,7 +2385,7 @@ mod tests {
         let validator = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             // Add initial validator with IPv4
             vc.storage.set_block_number(200);
@@ -2426,7 +2432,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             // Add validator with compressed IPv6 notation
             vc.storage.set_block_number(200);
@@ -2457,7 +2463,7 @@ mod tests {
         let owner = Address::random();
         StorageCtx::enter(&mut storage, || {
             let mut vc = ValidatorConfigV2::new();
-            vc.initialize(owner)?;
+            vc.initialize(owner, false)?;
 
             // Add IPv4 validator
             vc.storage.set_block_number(200);
