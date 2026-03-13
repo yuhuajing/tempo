@@ -813,7 +813,7 @@ where
         let next_epoch = onchain_outcome.epoch.get() + 1;
         // let epoch_length = self.config.execution_node.chain_spec().info.epoch_length().unwrap_or(600);
         let zone_count = self.config.zone_count;
-        let target_zone = next_epoch % zone_count;
+        let target_zone = (next_epoch + 1) % zone_count;
         
         // Calculate participants for the NEW epoch (which is onchain_outcome.epoch + 1, wait, no)
         // onchain_outcome.epoch is the epoch we are *entering*.
@@ -934,7 +934,7 @@ where
         let next_epoch = onchain_outcome.epoch.get() + 1;
         // let epoch_length = self.config.execution_node.chain_spec().info.epoch_length().unwrap_or(600);
         let zone_count = self.config.zone_count;
-        let target_zone = next_epoch % zone_count;
+        let target_zone = (next_epoch + 1) % zone_count;
         
         let current_target_zone = onchain_outcome.epoch.get() % zone_count;
         let consensus_participants = ordered::Set::from_iter_dedup(
@@ -1427,7 +1427,7 @@ where
     marshal.set_floor(newest_height).await;
     let next_epoch = onchain_outcome.epoch.get() + 1;
     // let epoch_length = node.chain_spec().info.epoch_length().unwrap_or(600);
-    let target_zone = next_epoch % zone_count; 
+    let target_zone = (next_epoch + 1) % zone_count; 
     info!(
         target = "orqus-sx-dkg-initializer",
         %next_epoch,
